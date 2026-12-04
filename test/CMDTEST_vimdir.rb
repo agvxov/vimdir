@@ -117,9 +117,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_swapped_order_noop
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "002\t./mydir/script.sh",
-        "001\t./mydir/file.txt",
+        "001\t./mydir/.gitkeep",
+        "003\t./mydir/script.sh",
+        "002\t./mydir/file.txt",
       ].join("\n")
     )
 
@@ -131,9 +131,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_isomorph_path_noop
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "002\t./mydir//script.sh",
-        "001\t./mydir////file.txt",
+        "001\t./mydir/.gitkeep",
+        "003\t./mydir//script.sh",
+        "002\t./mydir////file.txt",
       ].join("\n")
     )
 
@@ -144,9 +144,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
 
   def test_contents
     expected = [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "003\t./mydir/script.sh",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n ./mydir/" do
@@ -172,9 +172,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
 
   def test_permission_contents
     expected = [
-        "000\t-rw-r--r--\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t./mydir/file.txt",
-        "002\t-rwxr-xr-x\t./mydir/script.sh",
+        "001\t-rw-r--r--\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t./mydir/file.txt",
+        "003\t-rwxr-xr-x\t./mydir/script.sh",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -p ./mydir/" do
@@ -188,9 +188,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
     username  = Etc.getpwuid(1000).name
     groupname = Etc.getgrgid(1000).name
     expected = [
-        "000\t#{username}:#{groupname}\t./mydir/.gitkeep",
-        "001\t#{username}:#{groupname}\t./mydir/file.txt",
-        "002\t#{username}:#{groupname}\t./mydir/script.sh",
+        "001\t#{username}:#{groupname}\t./mydir/.gitkeep",
+        "002\t#{username}:#{groupname}\t./mydir/file.txt",
+        "003\t#{username}:#{groupname}\t./mydir/script.sh",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -o ./mydir/" do
@@ -204,9 +204,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
     username  = Etc.getpwuid(1000).name
     groupname = Etc.getgrgid(1000).name
     expected = [
-        "000\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
-        "002\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
+        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
+        "003\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -p -o ./mydir/" do
@@ -219,10 +219,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_empty_line
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
         "",
-        "002\t./mydir/script.sh",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -234,10 +234,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_empty_line_whitespace
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
         "  \t ",
-        "002\t./mydir/script.sh",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -249,10 +249,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_comments_line
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
         "# this is my comment line",
-        "002\t./mydir/script.sh",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -264,10 +264,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_comments_line_whitespace
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
         "\t   # this is my comment line",
-        "002\t./mydir/script.sh",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -279,8 +279,8 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_dry_del
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -293,9 +293,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_dry_chmod_file
     File.write('target.txt',
       [
-        "000\t-rw-r--r--\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t./mydir/file.txt",
-        "002\t-rw-r--r--\t./mydir/script.sh",
+        "001\t-rw-r--r--\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t./mydir/file.txt",
+        "003\t-rw-r--r--\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -308,10 +308,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_dry_copy_file
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
-        "001\t./mydir/file2.txt",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "002\t./mydir/file2.txt",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -324,9 +324,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_dry_touch_file
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "003\t./mydir/script.sh",
         "./mydir/new.txt",
       ].join("\n")
     )
@@ -341,8 +341,8 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_del
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -355,8 +355,8 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_del_custom
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -370,10 +370,10 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_copy_file
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
-        "001\t./mydir/file2.txt",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "002\t./mydir/file2.txt",
+        "003\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -386,9 +386,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_touch_file
     File.write('target.txt',
       [
-        "000\t./mydir/.gitkeep",
-        "001\t./mydir/file.txt",
-        "002\t./mydir/script.sh",
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "003\t./mydir/script.sh",
         "./mydir/new.txt",
       ].join("\n")
     )
@@ -404,9 +404,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
     groupname = Etc.getgrgid(1000).name
     File.write('target.txt',
       [
-        "000\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
-        "002\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
+        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
+        "003\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
         "-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/new.txt",
       ].join("\n")
     )
@@ -422,9 +422,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
     groupname = Etc.getgrgid(1000).name
     File.write('target.txt',
       [
-        "000\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
-        "002\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
+        "001\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t#{username}:#{groupname}\t./mydir/file.txt",
+        "003\t-rwxr-xr-x\t#{username}:#{groupname}\t./mydir/script.sh",
         "-rwxr-xr-x\tnew.txt",
       ].join("\n")
     )
@@ -439,9 +439,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
   def test_chmod_file
     File.write('target.txt',
       [
-        "000\t-rw-r--r--\t./mydir/.gitkeep",
-        "001\t-rw-r--r--\t./mydir/file.txt",
-        "002\t-rw-r--r--\t./mydir/script.sh",
+        "001\t-rw-r--r--\t./mydir/.gitkeep",
+        "002\t-rw-r--r--\t./mydir/file.txt",
+        "003\t-rw-r--r--\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -457,9 +457,9 @@ class CMDTEST_mydir < Cmdtest::Testcase
     username = Etc.getpwuid(1000).name
     File.write('target.txt',
       [
-        "000\t#{username}:video\t./mydir/.gitkeep",
-        "001\t#{username}:video\t./mydir/file.txt",
-        "002\t#{username}:video\t./mydir/script.sh",
+        "001\t#{username}:video\t./mydir/.gitkeep",
+        "002\t#{username}:video\t./mydir/file.txt",
+        "003\t#{username}:video\t./mydir/script.sh",
       ].join("\n")
     )
 
@@ -496,8 +496,8 @@ class CMDTEST_mynesteddir < Cmdtest::Testcase
 
   def test_recursive_contents
     expected = [
-        "000\t./mynesteddir/nest/",
-        "001\t./mynesteddir/nest/.gitkeep",
+        "001\t./mynesteddir/nest/",
+        "002\t./mynesteddir/nest/.gitkeep",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -r ./mynesteddir/" do
@@ -523,8 +523,8 @@ class CMDTEST_mynesteddir < Cmdtest::Testcase
   def test_mv_dir
     File.write('target.txt',
       [
-        "000\t./mynesteddir/",
-        "001\t./mynesteddir/.gitkeep",
+        "001\t./mynesteddir/",
+        "002\t./mynesteddir/.gitkeep",
       ].join("\n")
     )
 
@@ -553,8 +553,8 @@ class CMDTEST_myswapdir < Cmdtest::Testcase
   def test_dry_swap
     File.write('target.txt',
       [
-        "000\t./myswapdir/file2.txt",
-        "001\t./myswapdir/file1.txt",
+        "001\t./myswapdir/file2.txt",
+        "002\t./myswapdir/file1.txt",
       ].join("\n")
     )
 
@@ -567,8 +567,8 @@ class CMDTEST_myswapdir < Cmdtest::Testcase
   def test_swap
     File.write('target.txt',
       [
-        "000\t./myswapdir/file2.txt",
-        "001\t./myswapdir/file1.txt",
+        "001\t./myswapdir/file2.txt",
+        "002\t./myswapdir/file1.txt",
       ].join("\n")
     )
 
@@ -596,11 +596,11 @@ class CMDTEST_myspacedir < Cmdtest::Testcase
 
   def test_space_contents
     expected = [
-        "000\t./myspacedir/laptop/",
-        "001\t./myspacedir/laptop/with a spacebar",
-        "002\t./myspacedir/my space.txt",
-        "003\t./myspacedir/space bar/",
-        "004\t./myspacedir/space bar/wine",
+        "001\t./myspacedir/laptop/",
+        "002\t./myspacedir/laptop/with a spacebar",
+        "003\t./myspacedir/my space.txt",
+        "004\t./myspacedir/space bar/",
+        "005\t./myspacedir/space bar/wine",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -r ./myspacedir/" do
@@ -613,12 +613,12 @@ class CMDTEST_myspacedir < Cmdtest::Testcase
   def test_space_copy
     File.write('target.txt',
       [
-        "000\t./myspacedir/laptop/",
-        "001\t./myspacedir/laptop/with a spacebar",
-        "002\t./myspacedir/my space.txt",
-        "002\t./myspacedir/myspace.txt",
-        "003\t./myspacedir/space bar/",
-        "004\t./myspacedir/space bar/wine",
+        "001\t./myspacedir/laptop/",
+        "002\t./myspacedir/laptop/with a spacebar",
+        "003\t./myspacedir/my space.txt",
+        "003\t./myspacedir/myspace.txt",
+        "004\t./myspacedir/space bar/",
+        "005\t./myspacedir/space bar/wine",
       ].join("\n")
     )
 
@@ -645,10 +645,10 @@ class CMDTEST_myprefixdir < Cmdtest::Testcase
 
   def test_prefix_order
     expected = [
-        "000\t./myprefixdir/prefix/",
-        "001\t./myprefixdir/prefix/postfix",
-        "002\t./myprefixdir/prefix-postfix",
-        "003\t./myprefixdir/prefixPostfix",
+        "001\t./myprefixdir/prefix/",
+        "002\t./myprefixdir/prefix/postfix",
+        "003\t./myprefixdir/prefix-postfix",
+        "004\t./myprefixdir/prefixPostfix",
     ]
 
     cmd "EDITOR=./saver.sh vimdir -n -r ./myprefixdir/" do

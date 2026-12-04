@@ -155,18 +155,22 @@ int deinit_directive_c(void) {
     return 0;
 }
 
-int make_directive_file(FILE * f) {
+int make_directive_file(FILE * outfile) {
     for (size_t i = 0; i < entries.n; i++) {
         entry_t * entry = &kv_A(entries, i);
         // ID
-        fprintf(f, "%03ld",
-            i
+        fprintf(outfile, "%03ld",
+            /* Entry numbering is offset by one,
+             *  such that id 000 can be used for
+             *  creating a new file by the user.
+             */
+            i + 1
         );
         // Permissions
         if (do_permissions) {
             char permissions[11];
 
-            fprintf(f, "\t%s",
+            fprintf(outfile, "\t%s",
                 mode_to_str(entry->st.st_mode, permissions)
             );
         }
@@ -175,21 +179,21 @@ int make_directive_file(FILE * f) {
             struct passwd * usr = getpwuid(entry->st.st_uid);
             struct group  * grp = getgrgid(entry->st.st_gid);
 
-            fprintf(f, "\t%s:%s",
+            fprintf(outfile, "\t%s:%s",
                 usr->pw_name,
                 grp->gr_name
             );
         }
         // Name
-        fprintf(f, "\t%s",
+        fprintf(outfile, "\t%s",
             entry->name
         );
         // if Directory
         if (entry->st.st_mode & S_IFDIR) {
-            putc('/', f);
+            putc('/', outfile);
         }
 
-        putc('\n', f);
+        putc('\n', outfile);
     }
 
     return 0;
@@ -271,18 +275,26 @@ int execute_directive_file(FILE * f) {
         // ID
         do {
             int id;
-            int e = sscanf(line, "%d\t", &id);
+            int e = sscanf(sp, "%d\t", &id);
             if (e == 1) { // normal entry
-                if (id < 0
-                ||  id > entries.n) {
+                NEXT_FIELD;
+
+                if (id < 0) {
                     errorn(E_INDEX, id);
                     goto recovery;
                 }
 
-                entry = &kv_A(entries, id);
-              
-                NEXT_FIELD;
+                if (id == 0
+                ||  id > entries.n) {
+                    goto creation;
+                }
+
+                /* Remove offset applied by make_directive_file().
+                 */
+                int index = id - 1;
+                entry = &kv_A(entries, index);
             } else { // creation
+                creation:
                 char * const saved_sp = sp;
                 // skip to the name
                 if (do_permissions) { NEXT_FIELD; }
@@ -295,6 +307,8 @@ int execute_directive_file(FILE * f) {
                 struct stat file_stat;
                 int es = stat(touch_buffer, &file_stat);
                 CHECK_OPEN(!(es == -1), touch_buffer, goto recovery);
+
+                trim_trailing_slashes(touch_buffer);
 
                 touch_entry = (entry_t) {
                     .name         = touch_buffer,
@@ -356,10 +370,8 @@ int execute_directive_file(FILE * f) {
             }
 
             CHECK_FORMAT(1, sscanf(sp, "%[^\n]", buffer));
-            size_t len = strlen(buffer);
-            if (buffer[len-1] == '/') {
-                buffer[len-1] = '\0';
-            }
+
+            trim_trailing_slashes(buffer);
 
             if (!path_cmp(entry->name, buffer)) {
                 break;
