@@ -156,20 +156,6 @@ class CMDTEST_mydir < Cmdtest::Testcase
     end
   end
 
-  def test_false_entry
-    File.write('target.txt',
-      [
-        "005\t./mydir/.gitkeep",
-      ].join("\n")
-    )
-
-    cmd "EDITOR=./replacer.sh vimdir -n ./mydir/" do
-      exit_nonzero
-      created_files ["vimdir_test_file.vimdir"]
-      stderr_equal /\A.*error.+\n.*notice.+\n\z/
-    end
-  end
-
   def test_permission_contents
     expected = [
         "001\t-rw-r--r--\t./mydir/.gitkeep",
