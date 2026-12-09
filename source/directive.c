@@ -21,6 +21,22 @@ typedef struct {
     bool is_mentioned;
 } entry_t;
 
+enum {
+    PARSE_NULL_ENTRY = -1,
+    PARSE_ERROR      = -2,
+};
+
+typedef struct {
+    int id;
+    mode_t permissions;
+    const char * owner;
+    const char * group;
+    const char * name;
+    int n_fields;
+} directive_t;
+
+// ---
+
 static inline
 int path_cmp(const char * a, const char * b) {
     while (*a == *b) {
@@ -48,7 +64,7 @@ static kvec_t(const char*) directory_queue;
 
 static kvec_t(move_data_t) move_data;
 
-
+// ---
 
 static
 char * opendir_errno_to_str(int e) {
@@ -112,6 +128,8 @@ int add_directory(const char * const folder) {
     return 0;
 }
 
+// ---
+
 int init_directive_c(const char * const folder) {
     init_file_utils(is_dry_run, custom_rm);
     kv_init(entries);
@@ -154,6 +172,8 @@ int deinit_directive_c(void) {
 
     return 0;
 }
+
+// ---
 
 int make_directive_file(FILE * outfile) {
     for (size_t i = 0; i < entries.n; i++) {
@@ -199,18 +219,7 @@ int make_directive_file(FILE * outfile) {
     return 0;
 }
 
-static inline
-char * next_field(const char * s) {
-    while (*s != '\t'
-       &&  *s != '\n'
-       &&  *s != '\0') {
-       ++s;
-    }
-    if (*s != '\0') {
-        ++s;
-    }
-    return (char*)s;
-}
+// ---
 
 static inline
 bool is_null_entry(const char * line) {
@@ -231,204 +240,279 @@ bool is_null_entry(const char * line) {
     return false;
 }
 
-int execute_directive_file(FILE * f) {
-    #define NEXT_FIELD do { \
-            if (*(sp = next_field(sp)) == '\0') { \
-                errorn(E_FORMAT); \
-                goto recovery; \
-            } \
-        } while (0)
-    #define CHECK(x) do { \
-        if (x) { goto recovery; } \
-    } while (0)
-    #define CHECK_FORMAT(n, x) do { \
-        if (n != x) { \
-            errorn(E_FORMAT); \
-            goto recovery; \
-        } \
-    } while (0)
-    /* IO buffering
-     */
-    const int LINE_SIZE = 4096;
-    char line[LINE_SIZE];
-    char buffer[LINE_SIZE/2];
-    /* String pointer indexing `line`
-     */
-    char * sp;
-    /* Alias reference to the current entry being operated on
-     */
-    entry_t * entry;
-    /* since new files will be missing from `entries`,
-     *  but we only need the latest one,
-     *  we buffer it on the stack
-     */
-    char touch_buffer[LINE_SIZE/2];
-    entry_t touch_entry;
+/* Copies a bounded slice into the destination arena buffer and null-terminates it.
+ */
+static inline
+char * buffer_push(char ** bp, const char * src, size_t len) {
+    char * ret = *bp;
+    memcpy(ret, src, len);
+    ret[len] = '\0';
+    *bp += len + 1;
+    return ret;
+}
 
-    while (fgets(line, LINE_SIZE, f) != NULL) {
-        if (is_null_entry(line)) {
-            continue;
+/* Slices the next tab-delimited token from *sp.
+ * Advances *sp past the tab delimiter or to the end of the string.
+ */
+static inline
+bool extract_field(const char ** sp, const char ** tok, size_t * len) {
+    if (!*sp || **sp == '\0') { return false; }
+
+    *tok = *sp;
+    while (**sp != '\t' && **sp != '\0') {
+        (*sp)++;
+    }
+    *len = *sp - *tok;
+    if (**sp == '\t') {
+        (*sp)++;
+    }
+    return true;
+}
+
+/* NOTE:
+ *  Relevant fields are copied and NULL-separated inside buffer.
+ *  The return value points into buffer.
+ *  Returns .id = PARSE_NULL_ENTRY on comments or blank lines.
+ *  Returns .id = PARSE_ERROR on format violations.
+ */
+directive_t parse_directive_from_line(const char * line, char * buffer) {
+    directive_t r = {
+        .id          = 0,
+        .permissions = 0,
+        .owner       = NULL,
+        .group       = NULL,
+        .name        = NULL,
+        .n_fields    = 0,
+    };
+
+    const char * sp = line;
+    char * bp = buffer;
+
+    do { // Check for comment or empty line
+        while (*sp == ' '
+           ||  *sp == '\t') {
+            sp++;
+        }
+        if (*sp == '#'
+        ||  *sp == '\0') {
+            r.id = PARSE_NULL_ENTRY;
+            return r;
         }
 
         sp = line;
+    } while (0);
 
-        // ID
-        do {
-            int id;
-            int e = sscanf(sp, "%d\t", &id);
-            if (e == 1) { // normal entry
-                NEXT_FIELD;
+    // Detect column layout: verify if an optional/leading ID column is present
+    int tabs = 0;
+    for (const char * p = line; *p != '\0'; p++) {
+        if (*p == '\t') {
+            tabs++;
+        }
+    }
 
-                if (id < 0) {
-                    errorn(E_INDEX, id);
-                    goto recovery;
-                }
+    int expected_tabs_without_id = (do_permissions ? 1 : 0) + (do_owner ? 1 : 0);
+    const char * tok;
+    size_t len;
 
-                if (id == 0
-                ||  id > entries.n) {
-                    goto creation;
-                }
-
-                /* Remove offset applied by make_directive_file().
-                 */
-                int index = id - 1;
-                entry = &kv_A(entries, index);
-            } else { // creation
-                creation:
-                char * const saved_sp = sp;
-                // skip to the name
-                if (do_permissions) { NEXT_FIELD; }
-                if (do_owner)       { NEXT_FIELD; }
-
-                CHECK_FORMAT(1, sscanf(sp, "%s\n", touch_buffer));
-
-                mytouch(touch_buffer);
-
-                struct stat file_stat;
-                int es = stat(touch_buffer, &file_stat);
-                CHECK_OPEN(!(es == -1), touch_buffer, goto recovery);
-
-                trim_trailing_slashes(touch_buffer);
-
-                touch_entry = (entry_t) {
-                    .name         = touch_buffer,
-                    .st           = file_stat,
-                    .is_mentioned = false,
-                };
-                entry = &touch_entry;
-
-                sp = saved_sp;
+    // 1. ID field
+    if (tabs > expected_tabs_without_id) {
+        if (!extract_field(&sp, &tok, &len)) {
+            r.id = PARSE_ERROR;
+            return r;
+        }
+        if (len == 0) {
+            r.id = 0; // Explicit empty field before tab -> creation
+        } else {
+            char * endptr;
+            long val = strtol(tok, &endptr, 10);
+            if (endptr != tok + len || val < 0) {
+                r.id = PARSE_ERROR;
+                return r;
             }
-        } while (0);
+            r.id = (int)val;
+        }
+        r.n_fields++;
+    } else {
+        r.id = 0; // Omitted ID column -> creation
+    }
+
+    // 2. Permission field
+    if (do_permissions) {
+        if (!extract_field(&sp, &tok, &len) || len == 0) {
+            r.id = PARSE_ERROR;
+            return r;
+        }
+
+        char perm_buf[32];
+        if (len >= sizeof(perm_buf)) {
+            r.id = PARSE_ERROR;
+            return r;
+        }
+        memcpy(perm_buf, tok, len);
+        perm_buf[len] = '\0';
+
+        r.permissions = str_to_mode(perm_buf);
+        r.n_fields++;
+    }
+
+    // 3. Owner & Group field (format: user:group)
+    if (do_owner) {
+        if (!extract_field(&sp, &tok, &len) || len == 0) {
+            r.id = PARSE_ERROR;
+            return r;
+        }
+
+        const char * colon = memchr(tok, ':', len);
+        if (!colon || colon == tok || colon == tok + len - 1) {
+            r.id = PARSE_ERROR;
+            return r;
+        }
+
+        r.owner = buffer_push(&bp, tok, colon - tok);
+        r.group = buffer_push(&bp, colon + 1, (tok + len) - (colon + 1));
+        r.n_fields++;
+    }
+
+    // 4. Name field (remainder of line)
+    if (*sp == '\0') {
+        r.id = PARSE_ERROR;
+        return r;
+    }
+
+    len = strlen(sp);
+    r.name = buffer_push(&bp, sp, len);
+    trim_trailing_slashes((char *)r.name);
+    r.n_fields++;
+
+    return r;
+}
+
+int execute_directive_file(FILE * f) {
+    #define CHECK(x) do { \
+        if (x) { goto recovery; } \
+    } while (0)
+
+    const int LINE_SIZE = 4096;
+    char line[LINE_SIZE];
+    char parse_buffer[LINE_SIZE];
+    int lineno = 0;
+
+    entry_t * entry;
+    entry_t touch_entry;
+
+    while (fgets(line, LINE_SIZE, f) != NULL) {
+        ++lineno;
+
+        // Uniform newline removal for accurate reporting and parsing
+        line[strcspn(line, "\r\n")] = '\0';
+
+        directive_t directive = parse_directive_from_line(line, parse_buffer);
+
+        if (directive.id == PARSE_NULL_ENTRY) {
+            continue;
+        }
+
+        if (directive.id == PARSE_ERROR) {
+            errorn(E_FORMAT, lineno, line);
+            goto recovery;
+        }
+
+        // Target entry resolution
+        if (directive.id > 0 && directive.id <= (int)entries.n) {
+            entry = &kv_A(entries, directive.id - 1);
+        } else {
+            // Creation: directive.id == 0 or directive.id > entries.n
+            mytouch(directive.name);
+
+            struct stat file_stat;
+            int es = stat(directive.name, &file_stat);
+            CHECK_OPEN(!(es == -1), directive.name, goto recovery);
+
+            touch_entry = (entry_t) {
+                .name         = (char *)directive.name,
+                .st           = file_stat,
+                .is_mentioned = false,
+            };
+            entry = &touch_entry;
+        }
 
         // Copy
         if (entry->is_mentioned) {
-            char * const saved_sp = sp;
-            // skip to the name
-            if (do_permissions) { NEXT_FIELD; }
-            if (do_owner)       { NEXT_FIELD; }
-
-            CHECK_FORMAT(1, sscanf(sp, "%s\n", buffer));
-
-            mycopy(entry->name, buffer);
-
-            sp = saved_sp;
+            mycopy(entry->name, directive.name);
         }
 
         // Permission
         if (do_permissions) {
-            mode_t mode;
-            CHECK_FORMAT(1, sscanf(sp, "%s\t", buffer));
-
-            mode = str_to_mode(buffer);
-
-            if (entry->st.st_mode != mode) {
-                CHECK(mychmod(entry->name, mode));
+            if (entry->st.st_mode != directive.permissions) {
+                CHECK(mychmod(entry->name, directive.permissions));
             }
-            NEXT_FIELD;
         }
 
-        // Owner
+        // Owner & Group
         if (do_owner) {
-            char buffer2[113];
-            CHECK_FORMAT(2, sscanf(sp, "%[^:]:%s\t", buffer, buffer2));
-
             struct passwd * usr = getpwuid(entry->st.st_uid);
             struct group  * grp = getgrgid(entry->st.st_gid);
 
-            if (strcmp(usr->pw_name, buffer)
-            ||  strcmp(grp->gr_name, buffer2)) {
-                CHECK(mychown(entry->name, buffer, buffer2));
+            if (strcmp(usr->pw_name, directive.owner)
+            ||  strcmp(grp->gr_name, directive.group)) {
+                CHECK(mychown(entry->name, directive.owner, directive.group));
             }
-            NEXT_FIELD;
         }
 
-        // Name (move)
+        // Move / Rename
         do {
             if (entry->is_mentioned) {
                 break;
             }
 
-            CHECK_FORMAT(1, sscanf(sp, "%[^\n]", buffer));
-
-            trim_trailing_slashes(buffer);
-
-            if (!path_cmp(entry->name, buffer)) {
+            if (!path_cmp(entry->name, directive.name)) {
                 break;
             }
 
-            if (access(buffer, F_OK)) {
-                mymove(entry->name, buffer);
+            if (access(directive.name, F_OK)) {
+                mymove(entry->name, directive.name);
             } else {
-                move_data_t move = mytempmove(entry->name, buffer);
+                move_data_t move = mytempmove(entry->name, directive.name);
                 if (!move.orig_name) {
-                    errorn(E_FILE_SWAP, entry->name, buffer);
+                    errorn(E_FILE_SWAP, entry->name, directive.name);
                     goto recovery;
                 }
 
                 kv_push(move_data_t, move_data, move);
             }
         } while (0);
-        
-        // -- Poke
+
+        // Mark as processed
         entry->is_mentioned = true;
     }
 
     // Deletion
     for (size_t i = 0; i < entries.n; i++) {
-        entry_t * entry = &kv_A(entries, i);
-        if (!entry->is_mentioned) {
-            CHECK(mydelete(entry->name));
+        entry_t * e = &kv_A(entries, i);
+
+        if (!e->is_mentioned) {
+            CHECK(mydelete(e->name));
         }
     }
 
     // Swap (move)
     for (size_t i = 0; i < move_data.n; i++) {
         move_data_t move = kv_A(move_data, i);
-        // NOTE: we could be overwritting here;
-        //        thats the behaviour the user would expect
         int result = mymove(move.curt_name, move.dest_name);
-        // on the otherhand, upon error,
-        //  you dont want your files replaced
+
         if (result
-        &&  !access(move.orig_name, F_OK)) {
-            // the result of this is intentionally unchecked
+        && !access(move.orig_name, F_OK)) {
             mymove(move.curt_name, move.orig_name);
         }
     }
 
-    #undef NEXT_FIELD
     #undef CHECK
-    #undef CHECK_FORMAT
     return 0;
 
   recovery:
-    /* If an error is encountered, we wish to leave the filesystem in a "valid" state.
-     * Therefor, files waiting to be swapped (possessing a temporary name) are restored back
-     *  (if possible, if we run into another error, theres not much to do).
-     */
     for (size_t i = 0; i < move_data.n; i++) {
         move_data_t move = kv_A(move_data, i);
+
         if (!access(move.orig_name, F_OK)) {
             mymove(move.curt_name, move.orig_name);
         }

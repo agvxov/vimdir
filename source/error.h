@@ -14,7 +14,6 @@ enum {
     E_NO_USER,
     E_NO_GROUP,
     E_FORMAT,
-    E_INDEX,
     E_FLAG,
 };
 
