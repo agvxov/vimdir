@@ -7,6 +7,7 @@
 - [ ] bump kvec, move it into library/
 - [ ] complain to the C committee that nodiscard cannot be applied to function pointers
 - [ ] path_cmp should account for duplicate slashes and inline ./
+- [ ] if i touch a file that previously existed, what happens?
 
 ## Ideas
 Accept multiple folders and individual files.
