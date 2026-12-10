@@ -1,23 +1,49 @@
-SOURCE := main.c opts.c directive.c file_utils.c error.c dictate.c remove_all.c
-SOURCE := $(addprefix source/, ${SOURCE})
+.PHONY: test ls_colors bundle install clean
+.SUFFIXES:
 
+# --- Paths / files
+SOURCE.d := source/
+OBJECT.d := object/
+LIB.d    := library/
+
+SOURCE := main.c opts.c directive.c file_utils.c error.c dictate.c remove_all.c
+OBJECT := ${SOURCE}
+OBJECT := $(subst .c,.o,${OBJECT})
+
+vpath %.o ${OBJECT.d}
+vpath %.c ${SOURCE.d}
+vpath %.c ${LIB.d}
+
+OUT := vimdir
+
+# --- Tools/Flags
 ifeq (${DEBUG}, 1)
   CPPFLAGS += -DDEBUG
-  CFLAGS += -O0 -ggdb -Wall -Wpedantic
-  CFLAGS += -fsanitize=address
+  
+  CFLAGS.D += -Wall -Wpedantic
   ifeq (${CC}, clang)
-    CFLAGS += -Weverything -Wno-switch-default -Wno-pre-c23-compat
+    CFLAGS.D += -Weverything -Wno-switch-default -Wno-pre-c23-compat
   endif
+  CFLAGS.D += -O0 -ggdb
+  CFLAGS.D += -fsanitize=address
+  
+  CFLAGS   += ${CFLAGS.D}
 else
   CFLAGS += -O3 -flto=auto -fomit-frame-pointer
 endif
 
-CFLAGS += -std=c23 -D_DEFAULT_SOURCE
+CFLAGS   += -std=c23 -D_DEFAULT_SOURCE
+CPPFLAGS += -I${SOURCE.d} -I${OBJECT.d} -I${LIB.d}
+LDLIBS   := 
 
-OUT := vimdir
+# --- Rule Section ---
+all: ${OUT}
 
-${OUT}: ${SOURCE}
-	${CC} ${CPPFLAGS} ${CFLAGS} -o ${OUT} ${SOURCE}
+${OUT}: ${OBJECT}
+	${CC} ${CPPFLAGS} ${CFLAGS} -o $@ $(addprefix ${OBJECT.d}/,${OBJECT}) ${LDLIBS}
+
+%.o: %.c
+	${COMPILE.c} -o ${OBJECT.d}/$@ $<
 
 test:
 	vimdir --help | grep 'DEBUG BUILD'
@@ -34,7 +60,6 @@ install: bundle
 	tar -x -f vimdir.tar --dereference -C ~/
 
 clean:
-	-rm ${OUT}
-	-rm vimdir.tar
-
-.PHONY: test ls_colors bundle install clean
+	-${RM} $(or ${OBJECT.d},#)/*
+	-${RM} ${OUT}
+	-${RM} vimdir.tar
