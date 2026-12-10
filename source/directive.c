@@ -14,6 +14,8 @@
 #include "global.h"
 #include "error.h"
 #include "file_utils.h"
+#define COMPRESS_PATH_IMPLEMENTATION
+#include "compress_path.h"
 
 typedef struct {
     char * name;
@@ -357,13 +359,16 @@ directive_t parse_directive_from_line(const char * line, char * buffer) {
 
     // 3. Owner & Group field (format: user:group)
     if (do_owner) {
-        if (!extract_field(&sp, &tok, &len) || len == 0) {
+        if (!extract_field(&sp, &tok, &len)
+        || len == 0) {
             r.id = PARSE_ERROR;
             return r;
         }
 
         const char * colon = memchr(tok, ':', len);
-        if (!colon || colon == tok || colon == tok + len - 1) {
+        if (!colon
+        || colon == tok
+        || colon == tok + len - 1) {
             r.id = PARSE_ERROR;
             return r;
         }
@@ -381,7 +386,8 @@ directive_t parse_directive_from_line(const char * line, char * buffer) {
 
     len = strlen(sp);
     r.name = buffer_push(&bp, sp, len);
-    trim_trailing_slashes((char *)r.name);
+    compress_path((char*)r.name);
+    trim_trailing_slashes((char*)r.name);
     r.n_fields++;
 
     return r;
