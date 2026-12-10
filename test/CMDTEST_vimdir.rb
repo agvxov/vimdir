@@ -476,7 +476,7 @@ class CMDTEST_mynesteddir < Cmdtest::Testcase
     cmd "EDITOR=./saver.sh vimdir -n ./mynesteddir/" do
       exit_zero
       created_files ["output.txt"]
-      file_equal "output.txt", /^000\t.+nest\/$/
+      file_equal "output.txt", /^001\t.+nest\/$/
     end
   end
 
