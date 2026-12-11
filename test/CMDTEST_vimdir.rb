@@ -385,6 +385,39 @@ class CMDTEST_mydir < Cmdtest::Testcase
     end
   end
 
+  def test_touch_file_alternative_syntax
+    File.write('target.txt',
+      [
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "003\t./mydir/script.sh",
+        "000\t./mydir/new.txt",
+      ].join("\n")
+    )
+
+    cmd "EDITOR=./replacer.sh vimdir ./mydir/" do
+      exit_zero
+      created_files ["mydir/new.txt"]
+    end
+  end
+
+  def test_touch_preserves_contents
+    File.write('mydir/file.txt', "important content\n")
+    File.write('target.txt',
+      [
+        "001\t./mydir/.gitkeep",
+        "002\t./mydir/file.txt",
+        "003\t./mydir/script.sh",
+        "000\t./mydir/file.txt",
+      ].join("\n")
+    )
+
+    cmd "EDITOR=./replacer.sh vimdir ./mydir/" do
+      exit_zero
+      file_equal "mydir/file.txt", "important content\n"
+    end
+  end
+
   def test_complex_touch_file
     username  = Etc.getpwuid(1000).name
     groupname = Etc.getgrgid(1000).name

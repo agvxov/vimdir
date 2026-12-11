@@ -61,6 +61,7 @@ will create a new file,
 or a directory if the name ends with '/'.
 You are recommeded to use the line ID number 0 for this purpose.
 Not having a line ID at all has the same effect.
+Touching an existing file will not truncate the contents.
 
 ## COLORS
 Vimdir uses the file extension `.vimdir` for entry files,

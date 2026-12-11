@@ -206,7 +206,7 @@ static
 int moist_touch(const char * filename) {
     size_t len = strlen(filename);
     if (filename[len-1] != '/' ) {
-        FILE * f = fopen(filename, "w");
+        FILE * f = fopen(filename, "a");
         CHECK_OPEN(f, filename, return 1);
         fclose(f);
     } else {

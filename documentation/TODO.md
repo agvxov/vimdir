@@ -3,7 +3,6 @@
 - [ ] for vim in particular, the working dir should be the tree root
 - [ ] allow for files with tab and newline by displaying them as already having record separator characters in their names
 - [ ] complain to the C committee that nodiscard cannot be applied to function pointers
-- [ ] if i touch a file that previously existed, what happens?
 
 ## Ideas
 Accept multiple folders and individual files.
