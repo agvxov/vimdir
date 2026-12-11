@@ -428,14 +428,14 @@ int execute_directive_file(FILE * f) {
             entry = &kv_A(entries, directive.id - 1);
         } else {
             // Creation: directive.id == 0 or directive.id > entries.n
-            mytouch(directive.name);
+            CHECK(mytouch(directive.name));
 
             struct stat file_stat;
             int es = stat(directive.name, &file_stat);
             CHECK_OPEN(!(es == -1), directive.name, goto recovery);
 
             touch_entry = (entry_t) {
-                .name         = (char *)directive.name,
+                .name         = (char*)directive.name,
                 .st           = file_stat,
                 .is_mentioned = false,
             };
@@ -444,7 +444,7 @@ int execute_directive_file(FILE * f) {
 
         // Copy
         if (entry->is_mentioned) {
-            mycopy(entry->name, directive.name);
+            CHECK(mycopy(entry->name, directive.name));
         }
 
         // Permission
@@ -476,7 +476,7 @@ int execute_directive_file(FILE * f) {
             }
 
             if (access(directive.name, F_OK)) {
-                mymove(entry->name, directive.name);
+                CHECK(mymove(entry->name, directive.name));
             } else {
                 move_data_t move = mytempmove(entry->name, directive.name);
                 if (!move.orig_name) {

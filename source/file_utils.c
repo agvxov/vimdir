@@ -211,7 +211,7 @@ int moist_touch(const char * filename) {
         fclose(f);
     } else {
         int rc = mkdir(filename, 0777);
-        if (rc) { return rc; } // XXX
+        if (rc) { return rc; }
     }
     return 0;
 }
